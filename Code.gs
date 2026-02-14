@@ -22,11 +22,18 @@ function createTrigger() {
     .create();
 }
 
+
 function recordDailyViews() {
-  const SPREADSHEET_ID = '1g_ln1vQ622hkkgKHvLs0rB02LRXg959PGgD4imqDAlA'; // スプレッドシートID
+  // ユーザー指定のスプレッドシートID
+  const SPREADSHEET_ID = '1g_ln1vQ622hkkgKHvLs0rB02LRXg959PGgD4imqDAlA'; 
   const CHANNEL_ID = 'UCEY8cUNyv_KM16FUnc9Lwdw'; // チャンネルID: ゼロからはじめるパソコン講座
 
   try {
+    // 重要: GASのエディタ左側の「サービス」から「YouTube Data API v3」を追加してください。
+    if (typeof YouTube === 'undefined') {
+      throw new Error('YouTube Data API サービスが有効になっていません。GASエディタの「サービス」から追加してください。');
+    }
+
     // 1. YouTube Data APIを使ってチャンネルの統計情報を取得
     const response = YouTube.Channels.list('statistics', {
       id: CHANNEL_ID
@@ -48,22 +55,25 @@ function recordDailyViews() {
 
     // 2. スプレッドシートに書き込む
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheets()[0]; // 最初のシートを使用 (必要に応じて名前で指定: ss.getSheetByName('シート1'))
+    const sheet = ss.getSheets()[0]; // 最初のシートを使用
 
-    // ヘッダー行がない場合は追加（任意）
+    // ヘッダー行がない場合は追加
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(['日付', '総再生回数', '登録者数']);
     }
 
     // データを追加
     sheet.appendRow([formattedDate, viewCount, subscriberCount]);
-    const resultMsg = `記録完了: ${formattedDate}, 再生数: ${viewCount}`;
+    
+    // 結果メッセージを作成
+    const resultMsg = `更新成功！\n日付: ${formattedDate}\n再生数: ${viewCount}\n登録者数: ${subscriberCount}\n(スプレッドシートに記録しました)`;
     console.log(resultMsg);
     return resultMsg;
 
   } catch (e) {
     const errorMsg = 'エラーが発生しました: ' + e.toString();
     console.error(errorMsg);
-    return errorMsg;
+    throw new Error(errorMsg); // クライアント側にエラーを投げる
   }
 }
+
